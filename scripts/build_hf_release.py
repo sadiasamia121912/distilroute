@@ -8,8 +8,10 @@
   tokenizers, identical to the service (`distilroute.students.OnnxRouter`).
 - **dataset** — every teacher label so far (train and test), next to the human label, so the
   LLM's noise can be studied without re-buying it. CC-BY-4.0, like Banking77.
-- **space**   — a Gradio app on the model: intent, calibrated confidence, top 3, and whether the
-  cascade would send the message to the LLM.
+- **space**   — a static Space: the browser demo (`demo/`, built by `scripts/build_demo.py`),
+  the model running client-side in onnxruntime-web with the same spell corrector: intent,
+  calibrated confidence, top 3, and whether the cascade would send the message to the LLM.
+  Static, because Gradio Spaces on free CPU now need a paid Hugging Face plan (Dec 2026).
 
 Every number on the cards is read from results/ or data/labels/ at build time, like the case
 study, so a re-run after an experiment updates the release instead of drifting from it.
@@ -107,56 +109,6 @@ class Router:
 
 if __name__ == "__main__":
     print(json.dumps(Router(Path(__file__).parent).route(" ".join(sys.argv[1:])), indent=2))
-'''
-
-APP_PY = '''"""distilroute: a 22M-parameter student of a 120B LLM, routing banking support messages."""
-
-import gradio as gr
-from huggingface_hub import snapshot_download
-
-from route import Router
-
-router = Router(snapshot_download("{model_repo}"))
-
-EXAMPLES = [
-    "I still have not received my new card, I ordered over a week ago.",
-    "Why was I charged a fee for topping up by card?",
-    "my card got declined at the shop but I have money in my acct",
-    "Someone used my card in another country, I did not make that payment!",
-    "Can I get a physical card if I live in Canada?",
-    "what's the weather like tomorrow",
-]
-
-
-def route(text: str):
-    if not text.strip():
-        return {{}}, ""
-    r = router.route(text)
-    verdict = (
-        f"**Send to the LLM**: confidence {{r['confidence']:.2f}} is below {{router.threshold}}."
-        if r["escalate"]
-        else f"**Answered by the student**: confidence {{r['confidence']:.2f}}."
-    )
-    return {{name: p for name, p in r["top3"]}}, verdict
-
-
-demo = gr.Interface(
-    fn=route,
-    inputs=gr.Textbox(label="Support message", lines=2),
-    outputs=[gr.Label(label="Intent (calibrated)", num_top_classes=3), gr.Markdown()],
-    examples=EXAMPLES,
-    title="distilroute: a 120B LLM distilled into 22M parameters",
-    description=(
-        "Routes a banking support message to one of 77 intents in about 3 ms on a CPU. The "
-        "student was trained only on labels from gpt-oss-120b, keeps {keep} of its accuracy "
-        "({acc} vs {teacher_acc} on Banking77 test), and sends messages it is unsure about "
-        "(confidence < {threshold}) to the LLM. [Model]({model_url}) · [Code]({github})"
-    ),
-    flagging_mode="never",
-)
-
-if __name__ == "__main__":
-    demo.launch()
 '''
 
 
@@ -373,9 +325,8 @@ title: distilroute
 emoji: 🏦
 colorFrom: blue
 colorTo: green
-sdk: gradio
-sdk_version: 6.28.0
-app_file: app.py
+sdk: static
+app_file: index.html
 license: apache-2.0
 models:
   - {repos["model"]}
@@ -383,7 +334,9 @@ short_description: A 120B LLM distilled into 22M params for banking routing
 ---
 
 A 22M-parameter student of `gpt-oss-120b` routing banking support messages to 77 intents, with
-calibrated confidence and the cascade decision (send to the LLM when unsure).
+calibrated confidence and the cascade decision (send to the LLM when unsure). It runs **in your
+browser** (onnxruntime-web, int8 ONNX, ~45 MB once): no server, and no message leaves the page.
+A spell corrector fixes typos first, and the page checks itself against the Python service on load.
 Model: [{repos["model"]}](https://huggingface.co/{repos["model"]}) · Code: {GITHUB}
 """
 
@@ -482,22 +435,18 @@ def main() -> None:
 
     space = OUT / "space"
     space.mkdir()
-    (space / "route.py").write_text(ROUTE_PY, encoding="utf-8")
-    (space / "app.py").write_text(
-        APP_PY.format(
-            model_repo=repos["model"],
-            model_url=f"https://huggingface.co/{repos['model']}",
-            github=GITHUB,
-            keep=f"{n['acc'] / n['teacher_acc']:.0%}",
-            acc=f"{n['acc']:.3f}",
-            teacher_acc=f"{n['teacher_acc']:.3f}",
-            threshold=THRESHOLD,
-        ),
-        encoding="utf-8",
+    # The browser demo as a static Space: a full HTML document around the demo page, and the
+    # assets it fetches (demo.json lists them). Needs `python scripts/build_demo.py` first.
+    demo = ROOT / "demo"
+    cfg = j(demo / "demo.json")
+    page = (demo / "index.html").read_text(encoding="utf-8")
+    head = (
+        '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">\n</head>\n<body>\n'
     )
-    (space / "requirements.txt").write_text(
-        "onnxruntime\ntokenizers\nnumpy\nhuggingface_hub\n", encoding="utf-8"
-    )
+    (space / "index.html").write_text(head + page + "\n</body>\n</html>\n", encoding="utf-8")
+    for f in ["demo.json"] + [a[0] for a in cfg["assets"]]:
+        shutil.copy(demo / f, space / f)
     (space / "README.md").write_text(space_readme(repos), encoding="utf-8")
     print(f"built {OUT.relative_to(ROOT).as_posix()}/{{model,dataset,space}} for {args.user}")
     for split, s in stats.items():
@@ -509,7 +458,7 @@ def main() -> None:
         api = HfApi()
         for kind, folder in (("model", model), ("dataset", OUT / "dataset"), ("space", space)):
             repo_type = None if kind == "model" else kind
-            extra = {"space_sdk": "gradio"} if kind == "space" else {}
+            extra = {"space_sdk": "static"} if kind == "space" else {}
             api.create_repo(repos[kind], repo_type=repo_type, exist_ok=True, **extra)
             api.upload_folder(repo_id=repos[kind], repo_type=repo_type, folder_path=folder)
             prefix = {"model": "", "dataset": "datasets/", "space": "spaces/"}[kind]

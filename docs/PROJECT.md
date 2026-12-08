@@ -203,6 +203,8 @@ ROADMAP session log. In short:
   in the service, the HF `route.py` and the browser demo): three typos cost 4.9 pt instead of 30,
   clean accuracy unchanged (`docs/spellfix.md`).
 
+- 7.4: on Hugging Face as `sadiasamia1219`: model, dataset and a static Space running the
+  browser demo (`scripts/build_hf_release.py`).
+
 **Open**
-- 7.4: the Hugging Face release and Space (`scripts/build_hf_release.py`, needs `hf auth login`).
 - 4.2 / 7.7: share the demo and case study, then the posts.

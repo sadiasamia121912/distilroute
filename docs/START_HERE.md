@@ -39,10 +39,9 @@ Every number on these pages is written by the script next to it; none is typed b
 
 ## Open work
 
-- **7.4** — a live endpoint as a free Hugging Face Space (`scripts/build_hf_release.py`).
 - **7.7** — the write-up and posts, with the numbers above.
 
-Closed since the last update: the real human review (7.1, `docs/human_review.md`: 15 % of
+Closed since the last update: the Hugging Face release (7.4: model, dataset, static Space), the real human review (7.1, `docs/human_review.md`: 15 % of
 the simulated gain), the spell corrector (served: three typos cost 4.9 pt instead of 30), typo augmentation on the served recipe (measured, not served:
 README finding 4), the second teacher (7.5), and the second dataset (Phase 5, CLINC150 on its
 full test split).

@@ -17,6 +17,12 @@ paying the LLM to label.
 
 ![Accuracy against cost for every system: the distilled MiniLM sits near the LLM's accuracy at thousands of times less cost; cascades match or beat the LLM for a fraction of it](docs/accuracy_vs_cost.svg)
 
+**Try it:** [live demo](https://huggingface.co/spaces/sadiasamia1219/distilroute) (the model runs
+in your browser) · [model](https://huggingface.co/sadiasamia1219/distilroute-minilm-banking77)
+(int8 ONNX + a dependency-light `route.py`) ·
+[dataset](https://huggingface.co/datasets/sadiasamia1219/banking77-gpt-oss-labels) (every LLM
+label next to the human one)
+
 **Key results** (every number with its interval in [docs/FINDINGS.md](docs/FINDINGS.md)):
 
 - **99 % of the LLM's accuracy for ~7,000× less:** the served 22M-parameter student scores
