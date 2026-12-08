@@ -1,0 +1,25 @@
+{
+  "reviewed": 110,
+  "skipped": 12,
+  "changed": 40,
+  "teacher_acc": 0.24545454545454545,
+  "reviewer_acc": 0.4387755102040816,
+  "teacher_errors": 83,
+  "fixed": 20,
+  "missed": 35,
+  "changed_to_other_wrong": 16,
+  "broken": 4,
+  "median_seconds": 10.05,
+  "total_minutes": 27.21833333333333,
+  "acc_no_checks": 0.8422077922077922,
+  "acc_reviewer": 0.8435064935064935,
+  "acc_simulated": 0.8506493506493507,
+  "simulated_curve": {
+    "100": 0.8503246753246754,
+    "200": 0.8584415584415584,
+    "300": 0.8642857142857143,
+    "500": 0.875974025974026,
+    "1000": 0.8896103896103896
+  },
+  "teacher_test_acc": 0.8672077922077922
+}
