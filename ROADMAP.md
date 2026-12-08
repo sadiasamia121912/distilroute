@@ -352,9 +352,12 @@ run while `jobs.py` labels.
   CORS `*`. `hf.exe` is blocked by Windows App Control here: log in with
   `python -c "from huggingface_hub import login; login()"`.
 
-**Next session, in order:** (1) the user opens the Space and the claude.ai demo once: footer
-self-check should read 8 / 8. (2) Share the case study (Share menu), post with the Space link.
-No more experiments planned.
+- **Space self-check 8 / 8** after loosening the confidence tolerance to 0.02 (browser int8
+  kernels differ by up to 0.009; tokens and intents identical). **Case study shared** (anyone
+  with the link), its demo link now points to the Space; README "Try it" links all four.
+
+**Next session:** only the LinkedIn post is left (`portfolio-notes/linkedin_post_distilroute.md`,
+with the Space and case-study links). No more experiments planned.
 
 **2026-11-06 (HANDOFF — start here next session)**
 

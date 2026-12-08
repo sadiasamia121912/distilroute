@@ -21,7 +21,8 @@ paying the LLM to label.
 in your browser) · [model](https://huggingface.co/sadiasamia1219/distilroute-minilm-banking77)
 (int8 ONNX + a dependency-light `route.py`) ·
 [dataset](https://huggingface.co/datasets/sadiasamia1219/banking77-gpt-oss-labels) (every LLM
-label next to the human one)
+label next to the human one) ·
+[case study](https://claude.ai/artifact/CqwqgvREwra9bT7zJgGb7p) (the story, with interactive charts)
 
 **Key results** (every number with its interval in [docs/FINDINGS.md](docs/FINDINGS.md)):
 
