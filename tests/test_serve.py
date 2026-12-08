@@ -173,3 +173,19 @@ def test_teacher_needs_a_non_empty_key(monkeypatch, tmp_path):
     assert not students.teacher_key_set()
     (tmp_path / ".env").write_text("GROQ_API_KEY= gsk_abc\n")
     assert students.teacher_key_set()
+
+
+@pytest.mark.parametrize("env, expected", [(None, "card_arrival"), ("0", "top_up_failed")])
+def test_spell_corrector_runs_before_the_student_unless_turned_off(
+    client, monkeypatch, env, expected
+):
+    from distilroute.spell import Corrector
+
+    monkeypatch.setattr(serve.spell, "for_model", lambda path: Corrector(["my card is late"]))
+    if env is None:
+        monkeypatch.delenv("DISTILROUTE_SPELL", raising=False)
+    else:
+        monkeypatch.setenv("DISTILROUTE_SPELL", env)
+    # FakeRouter only recognises "card": "crad" reaches it only after correction.
+    assert client.post("/route", json={"text": "my crad is late"}).json()["intent"] == expected
+    assert client.get("/health").json()["spell"] is (env is None)

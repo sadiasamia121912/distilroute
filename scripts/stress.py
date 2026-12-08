@@ -32,7 +32,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from distilroute import students  # noqa: E402
+from distilroute import spell, students  # noqa: E402
 from distilroute.data import DOCS, RESULTS, load_split, rel  # noqa: E402
 from distilroute.multi import ALSO_THRESHOLD, also_intents, sentences  # noqa: E402
 
@@ -45,6 +45,7 @@ MODELS = [
     "minilm_ft_10k_teacher",  # 10,003 labels; served briefly on 2026-10-17 (model-v2)
     "minilm_ft_oe_10k_teacher",  # ... + outlier exposure: the served model since 2026-10-17
     "minilm_ft_aug_oe_10k_teacher",  # ... + typo1,typo3 copies (Colab 2026-10-18)
+    "minilm_ft_oe_10k_teacher+spell",  # the served model behind the spell corrector (spellfix.py)
     "minilm_ft_oe_teacher",  # the served config + outlier exposure (Colab; skipped if absent)
     "tinybert_ft_teacher",
     "distilbert_ft_teacher",
@@ -150,11 +151,28 @@ class SplitRouter:
         return np.array(top1), found, np.array(conf)
 
 
+def float_keys(d: dict) -> dict:
+    """JSON turns the threshold keys (0.8, 0.9, ...) into strings; turn them back."""
+
+    def key(k: str):
+        try:
+            return float(k)
+        except ValueError:
+            return k
+
+    return {key(k): v for k, v in d.items()}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--models", default=",".join(MODELS))
     ap.add_argument("--pairs", type=int, default=400)
     ap.add_argument("--padded", type=int, default=300)
+    ap.add_argument(
+        "--merge",
+        action="store_true",
+        help="keep the other models' rows from results/stress.json (same seeds, same texts)",
+    )
     args = ap.parse_args()
 
     test = load_split("test")
@@ -187,10 +205,13 @@ def main() -> None:
     rows = []
     for name in args.models.split(","):
         base, _, tokens = name.partition("@")  # name@N: an ONNX student reading N tokens
+        base, spelled = base.removesuffix("+spell"), base.endswith("+spell")
         if base not in students.available():
             print(f"skip {name}: not under models/")
             continue
         router = students.load(base)
+        if spelled:  # name+spell: the student behind distilroute.spell's corrector
+            router = students.SpelledRouter(router, spell.banking77(base))
         if tokens:
             router.max_tokens = int(tokens)
         t0 = time.time()
@@ -297,6 +318,10 @@ def main() -> None:
             flush=True,
         )
 
+    if args.merge and (RESULTS / "stress.json").exists():
+        new = {r["model"]: r for r in rows}
+        old = json.loads((RESULTS / "stress.json").read_text(), object_hook=float_keys)["students"]
+        rows = [new.pop(r["model"], r) for r in old] + list(new.values())
     out = {
         "threshold": THRESHOLD,
         "n_pairs": len(pairs),

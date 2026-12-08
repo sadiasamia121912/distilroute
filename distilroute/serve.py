@@ -14,6 +14,10 @@ Each model runs at most `DISTILROUTE_CONCURRENCY` inferences at once (default: t
 container may use, `students.cpu_limit`), each on `students.inference_threads` threads (default
 1); further requests queue. One single-thread inference per CPU beat one multi-thread inference
 at a time in the load test (docs/load_test.md). `GET /health` reports all three numbers.
+
+Messages go through a spell corrector before a WordPiece student reads them (`distilroute.spell`:
+three typos cost the served model 26 pt less, clean accuracy unchanged; docs/spellfix.md).
+`DISTILROUTE_SPELL=0` turns it off; TF-IDF students and the teacher never use it.
 """
 
 from __future__ import annotations
@@ -25,7 +29,8 @@ import time
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-from distilroute import multi, students
+from distilroute import multi, spell, students
+from distilroute.data import MODELS
 from distilroute.monitor import IntentMonitor
 
 app = FastAPI(title="distilroute", version="0.0.1")
@@ -37,6 +42,10 @@ _load_lock = threading.Lock()
 
 def also_threshold() -> float:
     return float(os.environ.get("DISTILROUTE_ALSO_THRESHOLD") or multi.ALSO_THRESHOLD)
+
+
+def spell_on() -> bool:
+    return os.environ.get("DISTILROUTE_SPELL", "1") != "0"
 
 
 def concurrency() -> int:
@@ -85,6 +94,13 @@ def get_router(name: str) -> students.Router:
             if name not in _loaded:
                 _slots[name] = threading.BoundedSemaphore(concurrency())
                 router = students.load(name)
+                fix = (
+                    spell.for_model(MODELS / name)
+                    if spell_on() and name != students.TEACHER
+                    else None
+                )
+                if fix is not None:
+                    router = students.SpelledRouter(router, fix)
                 if getattr(router, "classes", None):  # the teacher has no fixed class list
                     _monitors[name] = IntentMonitor(
                         router.classes,
@@ -144,4 +160,5 @@ def health() -> dict:
         "cpus": students.cpu_limit(),
         "concurrency": concurrency(),
         "threads_per_inference": students.inference_threads(),
+        "spell": spell_on(),
     }

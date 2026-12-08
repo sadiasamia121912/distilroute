@@ -176,6 +176,24 @@ class TeacherRouter(Router):
         return Routed(r.label, None, r.ranked)
 
 
+class SpelledRouter(Router):
+    """`inner`, reading each message after a spell corrector (`distilroute.spell`)."""
+
+    def __init__(self, inner: Router, fix):
+        self.inner, self.fix = inner, fix
+        self.name, self.kind, self.temperature = (
+            f"{inner.name}+spell",
+            inner.kind,
+            inner.temperature,
+        )
+
+    def proba(self, text: str):
+        return self.inner.proba(self.fix(text))
+
+    def __getattr__(self, attr: str):  # classes, tokenizer, ...: the inner model's
+        return getattr(self.inner, attr)
+
+
 LOADERS = {"tfidf": TfidfRouter, "minilm": MiniLMRouter, "onnx": OnnxRouter}
 
 
