@@ -488,15 +488,19 @@ async function start() {
   $("load").hidden = true;
   $("go").disabled = false;
 
-  // Self-check: the browser must reproduce the Python service's tokens, intent and confidence.
-  let ok = 0;
+  // Self-check: the browser must reproduce the Python service's tokens and intent exactly, and its
+  // confidence to within 0.02. The int8 graph's arithmetic differs slightly between the browser's
+  // WebAssembly kernels and the desktop CPU ones (measured: up to 0.009 on these messages).
+  let ok = 0, maxDiff = 0;
   for (const c of cfg.checks) {
     const r = await classify(c.text);
     const same = r.ids.length === c.ids.length && r.ids.every((x, i) => x === c.ids[i]);
-    if (same && r.top[0].intent === c.intent && Math.abs(r.top[0].p - c.conf) < 0.002) ok++;
+    const diff = Math.abs(r.top[0].p - c.conf);
+    maxDiff = Math.max(maxDiff, diff);
+    if (same && r.top[0].intent === c.intent && diff < 0.02) ok++;
   }
   const sc = $("selfcheck");
-  sc.textContent = `Self-check: ${ok} / ${cfg.checks.length} reference messages match the Python service`;
+  sc.textContent = `Self-check: ${ok} / ${cfg.checks.length} reference messages match the Python service (same tokens and intent; confidence within ${maxDiff.toFixed(3)})`;
   sc.className = ok === cfg.checks.length ? "ok" : "bad";
 
   $("form").addEventListener("submit", (e) => { e.preventDefault(); route($("msg").value); });
