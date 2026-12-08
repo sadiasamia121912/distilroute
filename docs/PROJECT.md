@@ -195,8 +195,10 @@ ROADMAP session log. In short:
 - Second dataset (Phase 5): CLINC150, 150 intents in 10 domains, teacher on all 4,500 test
   queries (**0.889**); the same three patterns as Banking77 (`docs/clinc150/results.md`).
 
+- 7.1: a real person checked the 110 least-believed teacher labels (`scripts/review.py`):
+  right on 43.9 % vs the teacher's 24.5 %, but the student gains 0.2 pt (0.844 vs 0.842; gold
+  on the same rows 0.851), 15 % of the simulated gain (`docs/human_review.md`).
+
 **Open**
-- 7.1: a real person reviews the 200 least-believed teacher labels (`scripts/review.py`),
-  replacing the simulated human of finding 5.
 - 7.4: the Hugging Face release and Space (`scripts/build_hf_release.py`, needs `hf auth login`).
 - 4.2 / 7.7: share the demo and case study, then the posts.

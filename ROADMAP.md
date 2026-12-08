@@ -282,7 +282,7 @@ The README's Limitations section lists what is weak. Of the 16 weaknesses review
 framing, not a flaw). In order of payoff per effort; 7.1 and 7.2 need no Groq budget, so they
 run while `jobs.py` labels.
 
-- [ ] **7.1 Real human checks** (fixes "the human in finding 5 is simulated"). _(2026-09-27: `scripts/review.py` ready — same ranking as `correct.py`, gold never loaded while reviewing, resumable; `--report` scores and retrains. Waiting on the user's review.)_ A small review
+- [x] **7.1 Real human checks** (fixes "the human in finding 5 is simulated"). _(2026-12-08: done on 110 rows — reviewer 43.9 % vs teacher 24.5 % on them, student 0.842 → 0.844 vs 0.851 with gold: 15 % of the simulated gain; `docs/human_review.md`, finding 5.)_ _(2026-09-27: `scripts/review.py` ready — same ranking as `correct.py`, gold never loaded while reviewing, resumable; `--report` scores and retrains. Waiting on the user's review.)_ A small review
   script: take the ~200 rows `correct.py` ranks as least believed, show the user the text, the
   teacher's label and the 77 intents — **never the gold label** — and record their answer and
   seconds per item. Report: the user's agreement with gold, the time cost, and the frozen
@@ -317,6 +317,24 @@ run while `jobs.py` labels.
 - Every number in `docs/` comes from a script in `scripts/` that can be re-run.
 
 ## Session log
+
+**2026-12-08 (HANDOFF — start here next session)**
+
+- **7.1 done (110 rows).** `review.py --report`: the reviewer is right on 43.9 % of the 110
+  least-believed rows vs the teacher's 24.5 % (fixed 20 of 83 errors, 16 changed to another
+  wrong intent, 35 missed, 4 broken; median 10 s a row). Frozen student 0.842 → **0.844**, gold
+  on the same rows 0.851: a real reviewer gets ~15 % of the simulated gain, within noise.
+- **README cut from 333 to ~160 lines** around one story (key results, table, one line per
+  finding); the full findings, table notes and limitations moved to `docs/FINDINGS.md`. Finding
+  5 and the limitations now carry the real-reviewer result; the key-results line no longer
+  claims the simulated lift as fact. START_HERE / PROJECT open lists and the LinkedIn draft
+  (portfolio-notes) updated.
+- **The user has a Hugging Face account** and wants to go live only once everything is finished.
+
+**Next session, in order:** (1) optional, bounded typo test: spell-correct before the student,
+and/or measure how much of the 3-typo loss the cascade already recovers; serve only if it passes
+RUNBOOK §3, else one README line. (2) `hf auth login` (user) + confirm the HF username →
+`build_hf_release.py --publish` → links in README. (3) Share the demo and case study, post.
 
 **2026-11-06 (HANDOFF — start here next session)**
 
