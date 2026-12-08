@@ -330,11 +330,21 @@ run while `jobs.py` labels.
   claims the simulated lift as fact. START_HERE / PROJECT open lists and the LinkedIn draft
   (portfolio-notes) updated.
 - **The user has a Hugging Face account** and wants to go live only once everything is finished.
+- **Typos fixed: spell corrector served** (`distilroute/spell.py`, `scripts/spellfix.py` →
+  `docs/spellfix.md`, README finding 4). Vocabulary = Banking77 train text (shipped as
+  `distilroute/spell_vocab.json`), real words = the model's tokenizer, ≤ 2 edits, no new
+  dependency, 0.2 ms. Rule written before the run, all passed: clean 0.861 (≥ 0.856), OOS 97.8 %
+  (≥ 97 %), three-typo loss 30.3 → 4.9 pt (≤ half), and `stress.py` invented `also` 2 % as
+  before. Cascade on the teacher's 300 three-typo messages 0.870 vs the LLM's 0.843. On by
+  default in the service (`DISTILROUTE_SPELL=0` turns it off), in the HF `route.py` (0 of 600
+  differ from the service) and in the browser demo (JS port, 0 of 9,240 differ from Python;
+  republished with a typo self-check, and the case study too). `stress.py` gained `--merge` and
+  `name+spell`: the frozen students cannot load on this machine (Windows App Control blocks a
+  pyarrow DLL), so only the two rows were re-run and merged.
 
-**Next session, in order:** (1) optional, bounded typo test: spell-correct before the student,
-and/or measure how much of the 3-typo loss the cascade already recovers; serve only if it passes
-RUNBOOK §3, else one README line. (2) `hf auth login` (user) + confirm the HF username →
-`build_hf_release.py --publish` → links in README. (3) Share the demo and case study, post.
+**Next session, in order:** (1) open the demo once: the footer self-check should read 8 / 8.
+(2) `hf auth login` (user) + confirm the HF username → `build_hf_release.py --publish` → links
+in README. (3) Share the demo and case study, post. No more experiments planned.
 
 **2026-11-06 (HANDOFF — start here next session)**
 

@@ -15,6 +15,7 @@ This page says where each answer lives and what is still open.
 | Does it notice off-topic messages? | [oos.md](oos.md) | `scripts/oos.py` |
 | Does it notice a *new* banking intent, and how many labels does one need? | [new_intents.md](new_intents.md) | `scripts/new_intents.py` |
 | Does it survive typos, slang and greetings? | [robustness.md](robustness.md) | `scripts/robustness.py` |
+| Does a spell corrector fix the typos? (yes: −30 → −4.9 pt, served) | [spellfix.md](spellfix.md) | `scripts/spellfix.py` |
 | Long tickets, two questions in one message? | [stress.md](stress.md) | `scripts/stress.py` |
 | Where should a few human labels go? | [correction.md](correction.md) | `scripts/correct.py` |
 | What does it take under real load? | [load_test.md](load_test.md) | `scripts/load_test.py`, `.github/workflows/load-test.yml` |
@@ -42,6 +43,6 @@ Every number on these pages is written by the script next to it; none is typed b
 - **7.7** — the write-up and posts, with the numbers above.
 
 Closed since the last update: the real human review (7.1, `docs/human_review.md`: 15 % of
-the simulated gain), typo augmentation on the served recipe (measured, not served:
+the simulated gain), the spell corrector (served: three typos cost 4.9 pt instead of 30), typo augmentation on the served recipe (measured, not served:
 README finding 4), the second teacher (7.5), and the second dataset (Phase 5, CLINC150 on its
 full test split).

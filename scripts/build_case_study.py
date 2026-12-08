@@ -160,6 +160,7 @@ def main() -> None:
             "others_max": max(r["caught_entropy_at_10pct"] for r in others),
         },
         "robustness": None,
+        "spellfix": None,
         "second_domain": None,
         "domain_check": None,
     }
@@ -173,6 +174,17 @@ def main() -> None:
                 data["served"]["acc_int8"] = row["kinds"]["clean"]["acc"]
         if len(r["students"]) >= len(STUDENTS):  # a finished run, not a partial one
             data["robustness"] = r
+
+    sf = RESULTS / "spellfix.json"
+    if sf.exists():
+        k = json.loads(sf.read_text())["models"][SERVED]["kinds"]
+        data["spellfix"] = {
+            "clean": k["clean"]["spell"]["acc"],
+            "typo3": k["typo3"]["spell"]["acc"],
+            "esc_typo3": k["typo3"]["spell"]["escalated"],
+            "cascade_typo3": k["typo3"]["spell"].get("cascade_acc"),
+            "teacher_typo3": k["typo3"]["spell"].get("teacher_acc"),
+        }
 
     # The second dataset lives under its own subdirectories (DISTILROUTE_DATASET=clinc150).
     # Shown as soon as its teacher has labelled the test split; student cells stay empty

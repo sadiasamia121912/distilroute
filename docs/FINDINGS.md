@@ -85,8 +85,19 @@ _The detailed findings and limitations behind the [README](../README.md). Every 
    0.862 clean, but it is **not served**: it grew surer of small talk, inventing an `also`
    intent on 4 % of single-question long tickets (served: 2 %) and losing 3–5 pt on 120-word
    tickets with sentence routing. It fails the swap rule fixed before the run (RUNBOOK §3), so
-   the trade-off is reported, not shipped. [robustness.md](robustness.md),
-   [stress.md](stress.md)
+   the trade-off is reported, not shipped. **What is served instead: a spell corrector in
+   front of the unchanged model** (`distilroute/spell.py`). Each word of 3+ letters that is
+   neither in the Banking77 train text nor a whole word of the model's own WordPiece vocabulary
+   is replaced by the closest train-text word (at most 2 edits, a swap counting as one; ties to
+   the more frequent word). No model, no new dependency, 0.2 ms a message. Its rule was written
+   before the run: three typos now cost **4.9 pt** instead of 30 (0.556 → 0.812; one typo
+   0.779 → 0.844), clean accuracy 0.861 vs 0.859 (+0.0 to +0.3), off-topic still caught 97.8 %,
+   invented `also` 2 % as before, long tickets slightly better. With three typos the student
+   escalates 21 % instead of 54 %, and the whole cascade scores **0.870** on the teacher's 300
+   three-typo messages, above the LLM alone on them (0.843). It also helps the typo-trained
+   model (three typos −6.0 → −1.5 pt) but that model's small-talk problem stays. Caveat: the
+   typos are rule-built; phonetic misspellings and merged words will be harder.
+   [robustness.md](robustness.md), [stress.md](stress.md), [spellfix.md](spellfix.md)
 5. **With no human labels the student does not beat its teacher; with 500 it does.** All
    10,003 LLM labels bring the fine-tuned student to 0.863 (fp32), a tie with the teacher's
    0.867 by test noise (−0.4 pt, −1.3 to +0.5) but not ahead of it. On 3,000 labels, soft
@@ -225,5 +236,5 @@ _The detailed findings and limitations behind the [README](../README.md). Every 
   the served model has a second seed within 0.2 pt int8 (0.859 / 0.860;
   [teacher10003/seeds.md](teacher10003/seeds.md)). Read differences under ~1 pt as ties.
 - **Still open.** Most comparison rows use 3,000 labels; only the fine-tuned MiniLM was retrained
-  on all 10,003. The served model still loses 30 pt on three-typo messages: its typo-augmented
-  version fixes that but is worse on small talk (finding 4), so typos stay a known weakness.
+  on all 10,003. Typos are handled by a spell corrector (finding 4), tested on rule-built typos
+  only, not on real misspellings.

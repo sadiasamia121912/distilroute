@@ -33,8 +33,9 @@ paying the LLM to label.
 - **Human checks, measured honestly:** in simulation, 1,000 targeted checks of the LLM's labels
   lift the student clearly above its teacher. A real (non-expert) reviewer on 110 of them got
   only 15 % of the simulated gain, so the simulation is an upper bound.
-- **Known weak spot:** typos. Three per message cost the served model 30 pt; a fix cuts that
-  to 6 pt but makes it worse on small talk, so it is measured and not shipped.
+- **Typos, its weak spot, now cost 5 pt instead of 30:** a small spell corrector built from the
+  training text runs before the model (0.2 ms, no new dependency, clean accuracy unchanged), and
+  with it the cascade beats the LLM even on messages with three typos.
 
 ## The table
 
@@ -72,8 +73,9 @@ Each in one line; the full version, with intervals and caveats, is in
    TF-IDF → MiniLM → LLM cascade matches it for ~$5 per 1M requests.
 3. **Off-topic detection: 98 % caught at a 10 % false-escalation rate**, from outlier exposure
    at no extra LLM cost; score with entropy, not max-probability.
-4. **Typos are the weak spot** (−30 pt for three); training on typo'd copies cuts it to −6 pt
-   but fails the serving rule on small talk, so it is reported, not shipped.
+4. **Typos were the weak spot** (−30 pt for three). Training on typo'd copies cut it to −6 pt but
+   failed the serving rule on small talk; a spell corrector in front of the unchanged model cuts
+   it to **−4.9 pt** and passes every condition, so it is served.
 5. **The student ties its teacher on LLM labels alone; simulated human checks lift it above;
    a real reviewer gets 15 % of that gain.**
 6. **Which tickets to pay the LLM for matters only at the start:** picking typical ones halves

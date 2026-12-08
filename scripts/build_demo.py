@@ -12,6 +12,8 @@ onnxruntime-web, so it needs next to it:
   text, not arbitrary binaries; small parts upload on a slow line, and the model name in the
   file name lets a new model upload next to the live one before the page switches over);
 - `vocab.json` — the WordPiece vocabulary, id-ordered; the page tokenizes in JavaScript;
+- `spell.json` — the spell corrector's word counts (`distilroute/spell_vocab.json`): the page
+  corrects each message before tokenizing it, like the service (`distilroute.spell`);
 - `demo.json` — classes, the fitted temperature, the escalation threshold, the out-of-scope
   entropy threshold (measured here, on this exact model), cost per 1M requests, and reference
   outputs from the Python service that the page re-computes as a self-check.
@@ -31,7 +33,7 @@ import pandas as pd
 import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from distilroute import students  # noqa: E402
+from distilroute import spell, students  # noqa: E402
 from distilroute.data import MODELS, RAW, RESULTS, ROOT, load_split, rel  # noqa: E402
 
 MODEL = "minilm_ft_oe_10k_teacher"  # model-v3, 2026-10-17
@@ -47,6 +49,7 @@ CHECKS = [
     "whats the weather like in paris tomorrow",
     "I think someone has my card details, pls freeze it",
     "ATM swallowed my card",
+    "my crad hasnt arived yet, I ordred it two weeks aggo",  # the spell corrector must match too
     # long enough to pass 64 tokens: the page must read past them like the service (512)
     "Hi there, I hope you are all doing well this week. I have been a customer for a few years now "
     "and I am generally very happy with the app, the support team and how easy it is to move money "
@@ -62,7 +65,8 @@ def entropy(p: np.ndarray) -> float:
 
 def main() -> None:
     path = MODELS / MODEL
-    router = students.load(MODEL)
+    plain = students.load(MODEL)
+    router = students.SpelledRouter(plain, spell.banking77(MODEL))  # as the service routes
     meta = json.loads((path / "meta.json").read_text())
     OUT.mkdir(exist_ok=True)
     assets = []
@@ -73,6 +77,8 @@ def main() -> None:
         vocab[i] = tok
     (OUT / "vocab.json").write_text(json.dumps(vocab, ensure_ascii=False), encoding="utf-8")
     assets.append(["vocab.json", (OUT / "vocab.json").stat().st_size])
+    (OUT / "spell.json").write_text(spell.VOCAB.read_text(encoding="utf-8"), encoding="utf-8")
+    assets.append(["spell.json", (OUT / "spell.json").stat().st_size])
 
     if not (OUT / WASM).exists():
         url = f"https://cdn.jsdelivr.net/npm/onnxruntime-web@{ORT_VERSION}/dist/{WASM}"
@@ -99,9 +105,16 @@ def main() -> None:
     checks = []
     for text in CHECKS:
         routed = router.route(text)
-        ids = router.tokenizer.encode(text).ids
+        fixed = router.fix(text)
+        ids = plain.tokenizer.encode(fixed).ids
         checks.append(
-            {"text": text, "ids": ids, "intent": routed.intent, "conf": round(routed.confidence, 4)}
+            {
+                "text": text,
+                "fixed": fixed,
+                "ids": ids,
+                "intent": routed.intent,
+                "conf": round(routed.confidence, 4),
+            }
         )
 
     cost = json.loads((RESULTS / "cost.json").read_text())

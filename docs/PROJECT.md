@@ -199,6 +199,10 @@ ROADMAP session log. In short:
   right on 43.9 % vs the teacher's 24.5 %, but the student gains 0.2 pt (0.844 vs 0.842; gold
   on the same rows 0.851), 15 % of the simulated gain (`docs/human_review.md`).
 
+- Typos: a spell corrector in front of the served model (`distilroute/spell.py`, on by default
+  in the service, the HF `route.py` and the browser demo): three typos cost 4.9 pt instead of 30,
+  clean accuracy unchanged (`docs/spellfix.md`).
+
 **Open**
 - 7.4: the Hugging Face release and Space (`scripts/build_hf_release.py`, needs `hf auth login`).
 - 4.2 / 7.7: share the demo and case study, then the posts.
