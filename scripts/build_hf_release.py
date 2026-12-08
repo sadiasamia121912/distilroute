@@ -25,6 +25,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from distilroute import spell  # noqa: E402
 from distilroute.data import LABELS, MODELS, RESULTS, ROOT, load_labels, load_split  # noqa: E402
 from distilroute.students import MAX_TOKENS  # noqa: E402
 
@@ -43,6 +44,7 @@ ROUTE_PY = '''"""Route a support message with the distilroute student: onnxrunti
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import sys
 from pathlib import Path
@@ -50,6 +52,18 @@ from pathlib import Path
 import numpy as np
 import onnxruntime as ort
 from tokenizers import Tokenizer
+
+
+def spell_corrector(path: Path):
+    """spell.py + spell_vocab.json next to the model: typos fixed before the model reads them
+    (three typos cost 4.9 pt instead of 30). Identity if they are missing."""
+    if not (path / "spell.py").exists():
+        return lambda text: text
+    spec = importlib.util.spec_from_file_location("distilroute_spell", path / "spell.py")
+    spell = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(spell)
+    counts = json.loads((path / "spell_vocab.json").read_text(encoding="utf-8"))
+    return spell.Corrector.from_counts(counts, spell.tokenizer_words(path))
 
 
 class Router:
@@ -65,10 +79,11 @@ class Router:
         self.session = ort.InferenceSession(
             str(path / "model.int8.onnx"), providers=["CPUExecutionProvider"]
         )
+        self.fix = spell_corrector(path)
 
     def probabilities(self, text: str) -> np.ndarray:
         """Calibrated probabilities over the 77 intents, in `classes` order."""
-        enc = self.tokenizer.encode(text)
+        enc = self.tokenizer.encode(self.fix(text))
         feed = {
             "input_ids": np.array([enc.ids], dtype="int64"),
             "attention_mask": np.array([enc.attention_mask], dtype="int64"),
@@ -155,6 +170,7 @@ def numbers() -> dict:
     cost = j(RESULTS / "cost.json")["rows"]
     rob = next(r for r in j(RESULTS / "robustness.json")["students"] if r["model"] == SERVED)
     k = rob["kinds"]
+    sp = j(RESULTS / "spellfix.json")["models"][SERVED]["kinds"]
     served, teacher, cascade = boot[f"{SERVED}_int8"], boot["teacher"], boot["cascade"]
     return {
         "acc": served["acc"],
@@ -173,6 +189,9 @@ def numbers() -> dict:
         "typo3": k["typo3"]["acc"] - k["clean"]["acc"],
         "esc_clean": k["clean"]["escalated"],
         "esc_typo3": k["typo3"]["escalated"],
+        "spell_typo1": sp["typo1"]["spell"]["acc"] - sp["clean"]["spell"]["acc"],
+        "spell_typo3": sp["typo3"]["spell"]["acc"] - sp["clean"]["spell"]["acc"],
+        "spell_clean": sp["clean"]["spell"]["acc"],
         "n_train": j(RESULTS / f"{SERVED}.json")["n_train"],
     }
 
@@ -257,11 +276,12 @@ out-of-scope queries.
 
 ## Limitations
 
-- **Typos hurt.** One typo costs {abs(n["typo1"]) * 100:.0f} pt, three typos {abs(n["typo3"]) * 100:.0f} pt: WordPiece
-  splits a misspelt word into unfamiliar pieces. The model gets less sure too, so with three
-  typos the cascade escalates {n["esc_typo3"]:.0%} of messages instead of {n["esc_clean"]:.0%}: noise turns into LLM
-  cost more than into silent errors. Training on typo'd copies halves the loss (repo, roadmap
-  6.6); this release is the un-augmented model.
+- **Typos: use the spell corrector.** On its own the model loses {abs(n["typo1"]) * 100:.0f} pt to one typo and
+  {abs(n["typo3"]) * 100:.0f} pt to three: WordPiece splits a misspelt word into unfamiliar pieces. `route.py`
+  therefore corrects each message first (`spell.py` + `spell_vocab.json`, standard library only:
+  the Banking77 train vocabulary, real words from the tokenizer), which brings the loss down to
+  {abs(n["spell_typo1"]) * 100:.1f} and {abs(n["spell_typo3"]) * 100:.1f} pt with clean accuracy {n["spell_clean"]:.3f} (repo, `docs/spellfix.md`). The typos
+  there are rule-built; phonetic misspellings and merged words are harder for it.
 - **Banking77 only**, English, 77 fixed intents. It will force every message into one of them;
   use the escalation threshold and entropy for anything else.
 - **Teacher noise.** About 15 % of its training labels are wrong (the teacher is
@@ -441,6 +461,8 @@ def main() -> None:
     src = MODELS / SERVED
     for f in ("model.int8.onnx", "tokenizer.json", "tokenizer_config.json", "classes.json"):
         shutil.copy(src / f, model / f)
+    shutil.copy(spell.__file__, model / "spell.py")  # stdlib only; the service's corrector
+    shutil.copy(spell.VOCAB, model / "spell_vocab.json")
     meta = j(src / "meta.json")
     config = {
         "base_model": meta["hf_model"],
